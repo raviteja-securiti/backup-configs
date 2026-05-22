@@ -1,0 +1,12 @@
+tags:
+  feature-flags: true
+  minio: true
+  messaging: true
+
+unleash-server:
+  dbConfig:
+    auto_create_db: false
+
+es:
+  image:
+    tag: "7.17.0"

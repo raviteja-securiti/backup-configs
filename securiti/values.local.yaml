@@ -1,0 +1,479 @@
+#// These are for overriding values.yaml while runing local in K8s
+tags:
+  emailservice: true
+  worker: true
+  bop: true
+  tenant-mgmt-worker: true
+  dsr-generic-worker: true
+  msg-router-worker: true
+  reporting-worker: true
+  generic-worker: true
+  scheduler: true
+  auti-nlu: false
+  domain-scanner: false
+  consent-js: false
+  consent-api: false
+  clamav: false
+  apidocs: false
+  privaci-ratings-loader: false
+  policy-engine: false
+  customer-storage-tasks: false
+  posture-mgmt-worker: false
+  db-init: true
+  messaging-api: true
+  policy-init: false
+  cronjobs: true
+  data-catalog-worker: false
+  data-catalog: false
+  feature-flags: true
+
+crypto_config:
+  use_crypto_cm: "false"
+  prepend_keyname: "false"
+infra:
+  tenant_management_task:
+    queue: securiti-dev-tenant-mgmt-task
+  reporting:
+    generic_task:
+      queue: securiti-dev-reporting-gen-task
+global:
+  classification_assistant_elasticsearch:
+    host: elasticsearch-foundri-local
+    port: 9200
+    scheme: http
+    cluster_type: "elasticsearch"
+  feature_flags:
+    enabled: true
+  unleash:
+    auth_token: "*:*.9ae787b8082bc8a3293cf0e2b4baf2d95cb76fd41408dc84957765f8"
+
+# Define pubsub config once using YAML anchor
+_pubsub_config: &pubsub_config
+  serviceType: "dummy"
+  nats:
+    enabled: false
+    hostName: "nats.default.svc.cluster.local"
+    port: "4222"
+    streamName: "PRIVACI_PUBSUB_STREAM"
+    msgMaxAge: 900000000000  # 15 minutes in nanoseconds
+    streamMaxSize: 1073741824  # 1Gi in bytes
+    msgMaxSize: 16777216  # 16Mi in bytes
+    defaultMsgExpiry: 300000000000  # 5 minutes in nanoseconds
+    defaultOperationTimeout: 120000000000  # 2 minutes in nanoseconds
+    connRetryTimeout: 5000000000  # 5 seconds in nanoseconds
+    connMaxRetry: 10  # Maximum number of connection retries
+    jetstream:
+      enabled: true
+      domain: "privaci"
+    auth:
+      client:
+        user: "privaci"
+        password: "privaci"
+
+#pubsub:
+#  serviceType: "nats"
+#  nats:
+#    enabled: true
+#    hostName: "nats.default.svc.cluster.local"  # Update this to match your NATS service
+#    port: "4222"
+#    streamName: "PRIVACI_PUBSUB_STREAM"
+#    msgMaxAge: 900000000000  # 15 minutes in nanoseconds
+#    streamMaxSize: 1073741824  # 1Gi in bytes
+#    msgMaxSize: 16777216  # 16Mi in bytes
+#    defaultMsgExpiry: 300000000000  # 5 minutes in nanoseconds
+#    defaultOperationTimeout: 120000000000  # 2 minutes in nanoseconds
+#    connRetryTimeout: 5000000000  # 5 seconds in nanoseconds
+#    connMaxRetry: 10  # Maximum number of connection retries
+#    jetstream:
+#      enabled: true
+#      domain: "privaci"
+#    auth:
+#      client:
+#        user: "privaci"
+#        password: "privaci"
+
+pubsub: *pubsub_config
+
+tenant-mgmt-worker:
+  pubsub: *pubsub_config
+
+dsr-generic-worker:
+  resources:
+    limits:
+      cpu: 800m
+      memory: 1024Mi
+    requests:
+      cpu: 600m
+      memory: 512Mi
+  pubsub: *pubsub_config
+
+scheduler:
+  scheduler:
+    dsr_archival:
+      disable: true
+      schedule: "*/5 * * * *"
+    dsr_ticket_maintenance:
+      disable: true
+      schedule: "*/5 * * * *"
+    dsr_subtask_deadline_reminder:
+      disable: true
+      schedule: "*/5 * * * *"
+    mail_relay_schedule:
+      disable: false
+      schedule: "30 1 * * *"
+    health_check_task:
+      schedule: "30 1 * * *"
+    scls_dsr_spawner:
+      schedule: "30 1 * * *"
+    dsr_scheduled_rescan:
+      schedule: "30 2 * * *"
+    uddsr_spawner:
+      schedule: "* * * * *"
+
+bop-api:
+  resources:
+    limits:
+      cpu: 500m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  pubsub: *pubsub_config
+
+#reporting-api:
+#  image:
+#    tag: latest
+#  ingress:
+#    enabled: false
+#  resources:
+#    limits:
+#      cpu: 400m
+#      memory: 150Mi
+#    requests:
+#      cpu: 200m
+#      memory: 100Mi
+
+reporting:
+  schemas_dir: /Users/ravitejamallozala/code/privaci/priv/reporting/schemas/
+  sources_dir: /Users/ravitejamallozala/code/privaci/priv/reporting/sources/
+  trends_dir: /Users/ravitejamallozala/code/privaci/priv/reporting/trends/
+
+
+reporting-api:
+  enableInitContainer: "false"  # Enable this to run the init checks
+  cc_settings:
+    system_resources:
+      load_from_file: true
+      enabled: true
+  resources:
+    limits:
+      cpu: 500m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+reporting-worker:
+  cc_settings:
+    system_resources:
+      enabled: true
+      load_from_file: true
+  pubsub:
+    serviceType: "dummy"
+    nats:
+      enabled: false
+      hostName: "nats.default.svc.cluster.local"
+      port: "4222"
+      streamName: "PRIVACI_PUBSUB_STREAM"
+      msgMaxAge: 900000000000  # 15 minutes in nanoseconds
+      streamMaxSize: 1073741824  # 1Gi in bytes
+      msgMaxSize: 16777216  # 16Mi in bytes
+      defaultMsgExpiry: 300000000000  # 5 minutes in nanoseconds
+      defaultOperationTimeout: 120000000000  # 2 minutes in nanoseconds
+      connRetryTimeout: 5000000000  # 5 seconds in nanoseconds
+      connMaxRetry: 10  # Maximum number of connection retries
+      jetstream:
+        enabled: true
+        domain: "privaci"
+      auth:
+        client:
+          user: "privaci"
+          password: "privaci"
+  resources:
+    limits:
+      cpu: 500m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+msg-router:
+  pubsub: *pubsub_config
+
+generic-worker:
+  pubsub: *pubsub_config
+
+messaging-api:
+  pubsub: *pubsub_config
+
+core-api:
+  antivirus:
+    enabled: false
+    clamav:
+      address: "securiti-clamav:3310"
+  cc_settings:
+    system_resources:
+      enabled: true
+      load_from_file: false
+  #      local_dir: /Users/rohanappini/git/content-classification/content-classification/resources/ai/securiti/privaci
+  #    customizable_data_elements:
+  #      customize_meta_constants_filename: /Users/rohanappini/git/content-classification/content-classification/resources/ai/securiti/privaci/detectiontype/customizedSystem/customize_meta_constants.json
+  #      detection_types_filename: /Users/rohanappini/git/content-classification/content-classification/resources/ai/securiti/privaci/detectiontype/detectionTypes.json
+  #    rule_metadata:
+  #      rule_metadata_filename: /Users/rohanappini/git/content-classification/content-classification/resources/ai/securiti/privaci/documentClassificationRuleMetadata.json
+  pubsub: *pubsub_config
+
+infra-api:
+  resources:
+    limits:
+      cpu: 800m
+      memory: 512Mi
+    requests:
+      cpu: 400m
+      memory: 256Mi
+
+# internal:
+#   reporting-api: '{"key": "xxxxxxx", "token": "xxxxxxx"}'
+#   dsp-api: '{"key": "xxxxxxx", "token": "xxxxxxx"}'
+# dsp:
+#   internal_api:
+#     host: http://dev-internal-api-securiti-dsp-local.svc.cluster.local:8085
+# pdf_templates:
+#   templates_directory: /Users/ravitejamallozala/code/privaci/priv/templates/pdf_templates/
+#reporting-api:
+# cc_settings:
+#   system_resources:
+#     load_from_file: true
+#     enabled: true
+#reporting-worker:
+# cc_settings:
+#   system_resources:
+#     enabled: true
+#     load_from_file: true
+#core-api:
+# cc_settings:
+#   system_resources:
+#     enabled: true
+#     load_from_file: false
+#     local_dir: /Users/ravitejamallozala/code/content-classification/content-classification/resources/ai/securiti/privaci
+#   customizable_data_elements:
+#     customize_meta_constants_filename: /Users/ravitejamallozala/code/content-classification/content-classification/resources/ai/securiti/privaci/detectiontype/customizedSystem/customize_meta_constants.json
+#     detection_types_filename: /Users/ravitejamallozala/code/content-classification/content-classification/resources/ai/securiti/privaci/detectiontype/detectionTypes.json
+#   rule_metadata:
+#     rule_metadata_filename: /Users/ravitejamallozala/code/content-classification/content-classification/resources/ai/securiti/privaci/documentClassificationRuleMetadata.json
+
+
+
+#     host: http://dev-internal-api-securiti-dsp-local.svc.cluster.local:8085
+# pdf_templates:
+#     system_resources:
+#       load_from_file: true
+#       enabled: true
+#   cc_settings:
+#     system_resources:
+#       enabled: true
+#       load_from_file: true
+# core-api:
+#   cc_settings:
+#     system_resources:
+#       enabled: true
+#       load_from_file: false
+#       local_dir: /Users/ravitejamallozala/code/content-classification/content-classification/resources/ai/securiti/privaci
+#     customizable_data_elements:
+#       customize_meta_constants_filename: /Users/ravitejamallozala/code/content-classification/content-classification/resources/ai/securiti/privaci/detectiontype/customizedSystem/customize_meta_constants.json
+#       detection_types_filename: /Users/ravitejamallozala/code/content-classification/content-classification/resources/ai/securiti/privaci/detectiontype/detectionTypes.json
+#     rule_metadata:
+#       rule_metadata_filename: /Users/ravitejamallozala/code/content-classification/content-classification/resources/ai/securiti/privaci/documentClassificationRuleMetadata.json
+
+
+# values.local.yaml -- ravi laptop
+##// These are for overriding values.yaml while running local in K8s
+#tags:
+#  emailservice: true
+#  worker: true
+#  bop: true
+#  tenant-mgmt-worker: true
+#  dsr-generic-worker: true
+#  msg-router-worker: true
+#  reporting-worker: true
+#  generic-worker: true
+#  scheduler: true
+#  auti-nlu: false
+#  domain-scanner: false
+#  consent-js: false
+#  consent-api: false
+#  clamav: false
+#  apidocs: false
+#  privaci-ratings-loader: false
+#  policy-engine: false
+#  customer-storage-tasks: false
+#  posture-mgmt-worker: false
+#  db-init: true
+#  messaging-api: true
+#  policy-init: false
+#  cronjobs: true
+#  data-catalog-worker: false
+#  data-catalog: false
+#  feature-flags: false
+#
+#bop-api:
+#  resources:
+#    limits:
+#      cpu: 500m
+#      memory: 256Mi
+#    requests:
+#      cpu: 100m
+#      memory: 128Mi
+#
+#redis:
+#  resources:
+#    limits:
+#      cpu: 500m
+#      memory: 256Mi
+#
+#crypto_config:
+#  use_crypto_cm: "false"
+#  prepend_keyname: "false"
+#
+#infra:
+#  tenant_management_task:
+#    queue: securiti-dev-tenant-mgmt-task
+#  reporting:
+#    generic_task:
+#      queue: securiti-dev-reporting-gen-task
+#
+#scheduler:
+#  scheduler:
+#    dsr_archival:
+#      disable: false
+#      schedule: "*/30 * * * *"
+#    dsr_ticket_maintenance:
+#      disable: false
+#      schedule: "*/10 * * * *"
+#    mail_relay_schedule:
+#      disable: false
+#      schedule: "30 1 * * *"
+#    health_check_task:
+#      schedule: "0 * * * *"
+#    scls_dsr_spawner:
+#      schedule: "30 1 * * *"
+#    dsr_scheduled_rescan:
+#      schedule: "30 2 * * *"
+#    uddsr_spawner:
+#      schedule: "* * * * *"
+#    dsr_subtask_deadline_reminder:
+#      disable: false
+#      schedule: "0 23 * * *"
+#
+#reporting:
+#  schemas_dir: /Users/ravitejamallozala/code/privaci/priv/reporting/schemas/
+#  sources_dir: /Users/ravitejamallozala/code/privaci/priv/reporting/sources/
+#  trends_dir: /Users/ravitejamallozala/code/privaci/priv/reporting/trends/
+#
+#internal:
+#  #  reporting-api: '{"key": "xxxxxxx", "token": "xxxxxxx"}'
+#  dsp-api: '{"key": "xxxxxxx", "token": "xxxxxxx"}'
+#  reporting-api:
+#    key: eHh4eHh4eAo=
+#    token: eHh4eHh4eAo=
+#
+#infra-api:
+#  resources:
+#    limits:
+#      cpu: 800m
+#      memory: 512Mi
+#    requests:
+#      cpu: 400m
+#      memory: 256Mi
+#
+#dsp:
+#  resources:
+#    limits:
+#      cpu: 500m
+#      memory: 256Mi
+#    requests:
+#      cpu: 100m
+#      memory: 128Mi
+#  internal_api:
+#    host: http://dev-internal-api-securiti-dsp-local.default.svc.cluster.local:8085
+##  internal_api:
+##    host: http://dev-internal-api-securiti-dsp-local.svc.cluster.local:8085
+#
+#pdf_templates:
+#  templates_directory: /Users/ravitejamallozala/code/privaci/priv/templates/pdf_templates/
+#
+#reporting-api:
+#  enableInitContainer: "false"  # Enable this to run the init checks
+#  cc_settings:
+#    system_resources:
+#      load_from_file: false
+#      enabled: true
+#  resources:
+#    limits:
+#      cpu: 500m
+#      memory: 256Mi
+#    requests:
+#      cpu: 100m
+#      memory: 128Mi
+#
+#reporting-worker:
+#  cc_settings:
+#    system_resources:
+#      enabled: true
+#      load_from_file: true
+#  resources:
+#    limits:
+#      cpu: 500m
+#      memory: 256Mi
+#    requests:
+#      cpu: 100m
+#      memory: 128Mi
+#
+#dsr-generic-worker:
+#  resources:
+#    limits:
+#      cpu: 500m
+#      memory: 256Mi
+#    requests:
+#      cpu: 100m
+#      memory: 128Mi
+#
+#core-api:
+#  cc_settings:
+#    system_resources:
+#      enabled: true
+#      load_from_file: true
+#
+#global:
+#  data_warehouse:
+#    username: ""
+#    password: ""
+#  i18n:
+#    enabled: "true"
+#    supported_languages: "pt-BR,de,fr,it,es,ja,ar,no"
+#  feature_flags:
+#    enabled: true
+#  unleash:
+#    auth_token: "*:*.50c4a3c4f81f5fcbb93d7c3bf28c80cc462ffeeeaab44d3fa57bf70c"
+#  classification_assistant_elasticsearch:
+#    host: ""
+#    externalHost: # set this if using an external es server
+#    port: 9200
+#    scheme: http
+#    cluster_type: "elasticsearch"
+#  analytic_db:
+#    enabled: false
+#
+#bop-portal:
+#  feature_flags:
+#    enabled: true
